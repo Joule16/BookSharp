@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 using MongoDB.Bson;
 using MongoDB.Driver;
@@ -150,6 +150,25 @@ namespace SistemaBiblioteca1.Datos
             catch (MongoException ex)
             {
                 throw new InvalidOperationException("No se pudieron leer los pedidos de MongoDB:\n" + ex.Message, ex);
+            }
+        }
+
+        public static void ActualizarStockLibro(int idLibro, int stock)
+        {
+            try
+            {
+                IMongoCollection<BsonDocument> coleccion = ObtenerColeccionLibros();
+
+                UpdateResult resultado = coleccion.UpdateOne(
+                    Builders<BsonDocument>.Filter.Eq("IdLibro", idLibro),
+                    Builders<BsonDocument>.Update.Set("Stock", stock));
+
+                if (resultado.MatchedCount == 0)
+                    throw new InvalidOperationException("No se encontró el libro " + idLibro + " en MongoDB.");
+            }
+            catch (MongoException ex)
+            {
+                throw new InvalidOperationException("No se pudo actualizar el stock del libro en MongoDB:\n" + ex.Message, ex);
             }
         }
 

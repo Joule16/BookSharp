@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 using System;
 using SistemaBiblioteca1.Datos;
@@ -182,6 +182,13 @@ namespace SistemaBiblioteca1.Models
         public void RegistrarPago()
         {
             pagada = true;
+        }
+
+        public static List<Sancion> ObtenerTodos()
+        {
+            List<Sancion> copia = new List<Sancion>(listaSanciones);
+            copia.Sort((x, y) => x.Id.CompareTo(y.Id));
+            return copia;
         }
 
         internal static void CargarDesdeBD(IEnumerable<Sancion> registros)

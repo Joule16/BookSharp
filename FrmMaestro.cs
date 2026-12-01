@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 using SistemaBiblioteca1.Datos;
 using System;
@@ -30,12 +30,15 @@ namespace SistemaBiblioteca1
         private ToolStripMenuItem mnuReporteMasivo;
         private ToolStripMenuItem mnuCarrito;
         private ToolStripMenuItem mnuHistorial;
+        private ToolStripMenuItem mnuOperaciones;
         private ToolStripMenuItem mnuAdministracion;
         private ToolStripMenuItem mnuCuentasAdmin;
         private ToolStripMenuItem mnuCatalogoAdmin;
+        private ToolStripMenuItem mnuCerrarSesion;
         private ToolStripStatusLabel tsslCreditos;
         private ToolStripStatusLabel tsslSesion;
 
+        public bool CerrarSesionSolicitado { get; private set; }
         private bool soloConsulta;
         private bool puedeEliminar = true;
         private bool escrituraEnVista = true;
@@ -194,6 +197,7 @@ namespace SistemaBiblioteca1
             mnuReporteMasivo = new ToolStripMenuItem("Reporte masivo de sanciones...");
             mnuCarrito = new ToolStripMenuItem("Carrito de compras...");
             mnuHistorial = new ToolStripMenuItem("Historial de pedidos...");
+            mnuOperaciones = new ToolStripMenuItem("Operaciones (abrir registros)...");
             mnuVentana = new ToolStripMenuItem("Ventana");
             mnuCascada = new ToolStripMenuItem("Cascada");
             mnuMosaicoVertical = new ToolStripMenuItem("Mosaico vertical");
@@ -207,6 +211,7 @@ namespace SistemaBiblioteca1
             mnuProcesos.DropDownItems.Add(mnuReporteMasivo);
             mnuProcesos.DropDownItems.Add(mnuCarrito);
             mnuProcesos.DropDownItems.Add(mnuHistorial);
+            mnuProcesos.DropDownItems.Add(mnuOperaciones);
             msPrincipal.Items.Add(mnuProcesos);
             msPrincipal.Items.Add(mnuVentana);
 
@@ -222,6 +227,10 @@ namespace SistemaBiblioteca1
                 mnuCatalogoAdmin.Click += (s, e) => AbrirAdminLibros();
             }
 
+            mnuCerrarSesion = new ToolStripMenuItem("Cerrar sesión") { Alignment = ToolStripItemAlignment.Right };
+            mnuCerrarSesion.Click += (s, e) => SolicitarCerrarSesion();
+            msPrincipal.Items.Add(mnuCerrarSesion);
+
             msPrincipal.MdiWindowListItem = mnuVentana;
             this.MainMenuStrip = msPrincipal;
 
@@ -232,6 +241,7 @@ namespace SistemaBiblioteca1
             mnuReporteMasivo.Click += mnuReporteMasivo_Click;
             mnuCarrito.Click += (s, e) => AbrirCarrito();
             mnuHistorial.Click += (s, e) => AbrirHistorial();
+            mnuOperaciones.Click += (s, e) => AbrirModulo("Operaciones");
 
             Color fondo = Color.FromArgb(8, 24, 60);
             msPrincipal.BackColor = fondo;
@@ -277,6 +287,21 @@ namespace SistemaBiblioteca1
             statusStrip1.Items.Add(tsslSesion);
         }
 
+        private void SolicitarCerrarSesion()
+        {
+            DialogResult respuesta = MessageBox.Show("¿Deseas cerrar la sesión de " + SesionSistema.UsuarioActivo + "?",
+                                                     "Cerrar sesión", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+
+            if (respuesta != DialogResult.Yes)
+                return;
+
+            CerrarSesionSolicitado = true;
+            Close();
+
+            if (!IsDisposed)
+                CerrarSesionSolicitado = false;
+        }
+
         private void AplicarRestriccionesPorRol()
         {
             string rol = SesionSistema.RolActivo;
@@ -305,13 +330,18 @@ namespace SistemaBiblioteca1
             string[] todos =
             {
                 "Administrador", "Autor", "Categoria", "Editorial", "Ejemplar", "Intercambio",
-                "Libro", "Pago", "Prestamo", "Sancion", "Usuario", "Compras"
+                "Libro", "Prestamo", "Sancion", "Usuario", "Compras", "Operaciones", "Catálogo"
             };
 
             string rol = SesionSistema.RolActivo;
 
             if (rol == UsuariosSistema.ROL_ADMINISTRADOR)
-                return todos;
+            {
+                string[] conCuentas = new string[todos.Length + 1];
+                todos.CopyTo(conCuentas, 0);
+                conCuentas[todos.Length] = "Cuentas";
+                return conCuentas;
+            }
 
             if (rol == UsuariosSistema.ROL_MODERADOR)
                 return Array.FindAll(todos, m => m != "Administrador");
@@ -414,6 +444,7 @@ namespace SistemaBiblioteca1
                 vista.Location = new Point(10 + desfase, 10 + desfase);
             }
 
+            CerrarVentanasAnteriores();
             vista.MdiParent = this;
             vista.Show();
 
@@ -454,6 +485,7 @@ namespace SistemaBiblioteca1
             }
 
             EscaladorModulo.FijarAnclas(vista);
+            CerrarVentanasAnteriores();
             vista.MdiParent = this;
             vista.Show();
             EscaladorModulo.Aplicar(vista);
@@ -496,6 +528,7 @@ namespace SistemaBiblioteca1
             }
 
             EscaladorModulo.FijarAnclas(vista);
+            CerrarVentanasAnteriores();
             vista.MdiParent = this;
             vista.Show();
             EscaladorModulo.Aplicar(vista);
@@ -544,6 +577,7 @@ namespace SistemaBiblioteca1
             }
 
             EscaladorModulo.FijarAnclas(vista);
+            CerrarVentanasAnteriores();
             vista.MdiParent = this;
             vista.Show();
             EscaladorModulo.Aplicar(vista);
@@ -615,6 +649,8 @@ namespace SistemaBiblioteca1
             {
                 case "Categoria":
                     return "Categoría";
+                case "Cuentas":
+                    return "Cuentas de usuario";
                 case "Prestamo":
                     return "Préstamo";
                 case "Sancion":
@@ -647,14 +683,16 @@ namespace SistemaBiblioteca1
                     return typeof(FrmIntercambio);
                 case "Libro":
                     return typeof(FrmLibro);
-                case "Pago":
-                    return typeof(FrmPago);
                 case "Prestamo":
                     return typeof(FrmPrestamo);
                 case "Sancion":
                     return typeof(FrmSancion);
                 case "Usuario":
                     return typeof(FrmUsuario);
+                case "Cuentas":
+                    return typeof(FrmAdminCuentas);
+                case "Operaciones":
+                    return typeof(FrmOperaciones);
                 case "Catálogo":
                     return typeof(FrmCatalogoInvitado);
                 case "Mis préstamos":
@@ -684,14 +722,16 @@ namespace SistemaBiblioteca1
                     return new FrmIntercambio();
                 case "Libro":
                     return new FrmLibro();
-                case "Pago":
-                    return new FrmPago();
                 case "Prestamo":
                     return new FrmPrestamo();
                 case "Sancion":
                     return new FrmSancion();
                 case "Usuario":
                     return new FrmUsuario();
+                case "Cuentas":
+                    return new FrmAdminCuentas();
+                case "Operaciones":
+                    return new FrmOperaciones();
                 case "Catálogo":
                     return new FrmCatalogoInvitado();
                 case "Mis préstamos":
@@ -748,17 +788,28 @@ namespace SistemaBiblioteca1
             cmbModulo.SelectedIndex = -1;
         }
 
+        private void CerrarVentanasAnteriores()
+        {
+            foreach (Form hija in this.MdiChildren)
+            {
+                hija.Close();
+            }
+        }
+
         private void MostrarVista(Form vista, string modulo)
         {
             bool invitadoEscribe = Sesion.EsUsuario && (modulo == "Libro" || modulo == "Intercambio");
             escrituraEnVista = !soloConsulta || invitadoEscribe;
 
+            bool usuarioSinIds = Sesion.EsUsuario && (modulo == "Libro" || modulo == "Intercambio");
+
             BarraAccionesPersona3.Agregar(vista, errorProvider1, statusStrip1,
-                                          escrituraEnVista, escrituraEnVista, puedeEliminar);
+                                          escrituraEnVista, escrituraEnVista, puedeEliminar,
+                                          !usuarioSinIds);
 
             TemaPersona3.Aplicar(vista);
             FondoModulo.Aplicar(vista, TituloPara(modulo));
-            if (!(vista is FrmPerfil) && !(vista is FrmCatalogoInvitado) && !(vista is FrmMisPrestamos))
+            if (!(vista is FrmPerfil) && !(vista is FrmCatalogoInvitado) && !(vista is FrmMisPrestamos) && !(vista is FrmOperaciones) && !(vista is FrmAdminCuentas))
                 AplicarPermisosEnBotones(vista);
 
             if (!escrituraEnVista && vista is IPanelCRUD)
@@ -783,6 +834,7 @@ namespace SistemaBiblioteca1
 
             vista.FormClosed += (s, e) => DeseleccionarMenu(modulo);
 
+            CerrarVentanasAnteriores();
             vista.MdiParent = this;
             vista.Show();
             DpiUI.Diagnostico(vista, modulo);
@@ -820,6 +872,79 @@ namespace SistemaBiblioteca1
             }
         }
 
+
+        public void AbrirOperacion(string tipo, int id)
+        {
+            if (tipo == "Compra")
+            {
+                AbrirHistorial();
+                return;
+            }
+
+            string modulo;
+            Type tipoFormulario;
+
+            switch (tipo)
+            {
+                case "Libro registrado":
+                    EditarLibro(id);
+                    return;
+                case "Intercambio":
+                    modulo = "Intercambio";
+                    tipoFormulario = typeof(FrmIntercambio);
+                    break;
+                case "Préstamo":
+                    modulo = "Prestamo";
+                    tipoFormulario = typeof(FrmPrestamo);
+                    break;
+                case "Editorial nueva":
+                case "Editorial":
+                    modulo = "Editorial";
+                    tipoFormulario = typeof(FrmEditorialcs);
+                    break;
+                case "Autor nuevo":
+                case "Autor":
+                    modulo = "Autor";
+                    tipoFormulario = typeof(FrmAutor);
+                    break;
+                case "Categoría nueva":
+                case "Categoría":
+                    modulo = "Categoria";
+                    tipoFormulario = typeof(FrmCategoria);
+                    break;
+                case "Ejemplar":
+                    modulo = "Ejemplar";
+                    tipoFormulario = typeof(FrmEjemplar);
+                    break;
+                case "Sanción":
+                    modulo = "Sancion";
+                    tipoFormulario = typeof(FrmSancion);
+                    break;
+                case "Cuenta de usuario":
+                    modulo = "Usuario";
+                    tipoFormulario = typeof(FrmUsuario);
+                    break;
+                case "Administrador":
+                    modulo = "Administrador";
+                    tipoFormulario = typeof(FrmAdministrador);
+                    break;
+                default:
+                    return;
+            }
+
+            AbrirModulo(modulo);
+
+            foreach (Form hija in this.MdiChildren)
+            {
+                if (hija.GetType() == tipoFormulario && hija is IPanelCRUD vista)
+                {
+                    hija.Activate();
+                    vista.EjecutarBuscar(id.ToString(), errorProvider1);
+                    tsslEstado.Text = tipo + " #" + id + " abierto desde Operaciones";
+                    return;
+                }
+            }
+        }
 
         private void btnMasterGuardar_Click(object sender, EventArgs e)
         {

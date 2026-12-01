@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 namespace SistemaBiblioteca1
 {
@@ -25,7 +25,6 @@ namespace SistemaBiblioteca1
             cmbRolUsuario = new ComboBox();
             chkEstadoUsuario = new CheckBox();
             pnlFormularioBase.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)epValidaciones).BeginInit();
             SuspendLayout();
             // 
             // pnlFormularioBase
@@ -197,7 +196,7 @@ namespace SistemaBiblioteca1
             // 
             cmbRolUsuario.DropDownStyle = ComboBoxStyle.DropDownList;
             cmbRolUsuario.FormattingEnabled = true;
-            cmbRolUsuario.Items.AddRange(new object[] { "Usuario", "Administrador" });
+            cmbRolUsuario.Items.AddRange(new object[] { "Usuario", "Moderador", "Administrador" });
             cmbRolUsuario.Location = new Point(387, 28);
             cmbRolUsuario.Margin = new Padding(2);
             cmbRolUsuario.Name = "cmbRolUsuario";
@@ -224,7 +223,6 @@ namespace SistemaBiblioteca1
             Text = "FrmUsuario";
             pnlFormularioBase.ResumeLayout(false);
             pnlFormularioBase.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)epValidaciones).EndInit();
             ResumeLayout(false);
         }
 

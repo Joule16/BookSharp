@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 using System;
 using SistemaBiblioteca1.Datos;
@@ -120,6 +120,11 @@ namespace SistemaBiblioteca1.Models
             if (fechaReferencia < fechaNacimiento.AddYears(edad))
                 edad--;
             return edad;
+        }
+
+        public static List<Autor> ObtenerTodos()
+        {
+            return new List<Autor>(listaAutores);
         }
 
         internal static void CargarDesdeBD(IEnumerable<Autor> registros)

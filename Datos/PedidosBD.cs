@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 //   Actividad 4.8 - Persistencia transaccional de pedidos
 using MySqlConnector;
@@ -117,6 +117,8 @@ namespace SistemaBiblioteca1.Datos
                 throw new InvalidOperationException(ConexionBD.TraducirError(ex), ex);
             }
 
+            SincronizarStockMongo(carrito);
+
             try
             {
                 RepositorioBD.RecargarEjemplares();
@@ -126,6 +128,20 @@ namespace SistemaBiblioteca1.Datos
             }
 
             return idPedido;
+        }
+
+        private static void SincronizarStockMongo(IReadOnlyList<DetallePedido> carrito)
+        {
+            foreach (int idLibro in carrito.Select(d => d.IdLibro).Distinct())
+            {
+                try
+                {
+                    ConexionMongo.ActualizarStockLibro(idLibro, VentasBD.ConsultarStock(idLibro));
+                }
+                catch (InvalidOperationException)
+                {
+                }
+            }
         }
 
         private static List<int> BloquearEjemplares(MySqlConnection conexion, MySqlTransaction transaccion, DetallePedido d)

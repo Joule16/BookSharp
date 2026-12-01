@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 using System;
 using System.Collections.Generic;
@@ -17,6 +17,33 @@ namespace SistemaBiblioteca1
 {
     public partial class FrmIntercambio : FrmBase, IPanelCRUD
     {
+        private sealed class NotaConclusion : Control
+        {
+            public NotaConclusion()
+            {
+                SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.OptimizedDoubleBuffer |
+                         ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true);
+                BackColor = Color.Transparent;
+                TabStop = false;
+            }
+
+            protected override void OnTextChanged(EventArgs e)
+            {
+                base.OnTextChanged(e);
+                Invalidate();
+            }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, ForeColor,
+                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
+                    TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
+            }
+        }
+
+        private readonly ErrorProvider alertaSelector = new ErrorProvider();
+        private readonly NotaConclusion lblNotaConclusion = new NotaConclusion();
+
         public FrmIntercambio()
         {
             InitializeComponent();
@@ -29,20 +56,103 @@ namespace SistemaBiblioteca1
             ConfigurarCampoLista(cmbEstatusIntercambio, "Estatus");
 
             txtIdLibroOfrecidoIntercambio.KeyPress += SoloDigitos_KeyPress;
-            txtIdLibroOfrecidoIntercambio.TextChanged += (s, e) => epValidaciones.SetError(txtIdLibroOfrecidoIntercambio, "");
 
             chkDonacionIntercambio.CheckedChanged += chkDonacionIntercambio_CheckedChanged;
             cmbEstatusIntercambio.SelectedIndexChanged += cmbEstatusIntercambio_SelectedIndexChanged;
 
             cmbEstatusIntercambio.SelectedIndex = (int)EstatusIntercambio.Pendiente;
+            dtpFechaConclusionIntercambio.Checked = false;
 
             FijarSolicitanteInvitado();
+            ConfigurarModoUsuario();
+            ConfigurarConclusion();
+        }
+
+        private void ConfigurarConclusion()
+        {
+            dtpFechaConclusionIntercambio.Enabled = false;
+
+            lblNotaConclusion.Location = lblFechaConclusionIntercambio.Location;
+            lblNotaConclusion.Size = new Size(190, 60);
+            lblNotaConclusion.Font = new Font("Segoe UI", 9F, FontStyle.Italic);
+            lblNotaConclusion.ForeColor = Color.FromArgb(0, 212, 255);
+            lblNotaConclusion.Text = Sesion.EsUsuario
+                ? "Un administrador dará por concluido el intercambio."
+                : "Cambia el estatus a «Concluido» para registrar la fecha de conclusión.";
+            lblNotaConclusion.Visible = false;
+
+            if (lblFechaConclusionIntercambio.Parent != null)
+            {
+                lblFechaConclusionIntercambio.Parent.Controls.Add(lblNotaConclusion);
+                lblNotaConclusion.BringToFront();
+            }
+
+            txtId.TextChanged += (s, e) => ActualizarVistaConclusion();
+            ActualizarVistaConclusion();
+        }
+
+        private void ActualizarVistaConclusion()
+        {
+            bool concluido = cmbEstatusIntercambio.SelectedIndex == (int)EstatusIntercambio.Concluido;
+            bool registroListo = txtId.Text.Trim().Length > 0;
+
+            lblFechaConclusionIntercambio.Visible = concluido;
+            dtpFechaConclusionIntercambio.Visible = concluido;
+            lblNotaConclusion.Visible = !concluido && registroListo;
+        }
+
+        private void ConfigurarModoUsuario()
+        {
+            if (!Sesion.EsUsuario)
+                return;
+
+            ActivarIdAutomatico("Mis intercambios:", CargarIntercambioElegido);
+
+            lblIdUsuarioIntercambio.Visible = false;
+            txtIdUsuarioIntercambio.Visible = false;
+            dtpFechaConclusionIntercambio.Enabled = false;
+
+            RefrescarMisIntercambios(null);
+        }
+
+        private void CargarIntercambioElegido(int id)
+        {
+            if (id == 0)
+            {
+                LimpiarControles();
+                return;
+            }
+
+            EjecutarBuscar(id.ToString(), alertaSelector);
+        }
+
+        private void RefrescarMisIntercambios(int? seleccionado)
+        {
+            if (!IdAutomatico)
+                return;
+
+            int yo = Sesion.UsuarioActual?.Id ?? -1;
+
+            List<KeyValuePair<int, string>> lista = new List<KeyValuePair<int, string>>();
+            foreach (Intercambio i in Intercambio.ObtenerTodos()
+                         .Where(x => x.IdUsuarioSolicitante == yo)
+                         .OrderByDescending(x => x.FechaSolicitud))
+            {
+                Libro? libro = new Libro().ConsultarRegistro(i.IdLibroSolicitado.ToString()) as Libro;
+                string titulo = libro != null ? libro.Titulo : "libro solicitado";
+                lista.Add(new KeyValuePair<int, string>(i.Id,
+                    i.FechaSolicitud.ToString("dd/MM/yyyy") + " · " + titulo + " · " + i.Estatus));
+            }
+
+            CargarMisRegistros(lista, seleccionado);
         }
 
         public void EjecutarGuardar()
         {
             if (!ValidarReglasInvitado())
                 return;
+
+            AsegurarIdNuevo(candidatoId => Intercambio.ObtenerTodos().Any(reg => reg.Id == candidatoId));
 
             if (!ValidarFormulario())
                 return;
@@ -53,11 +163,18 @@ namespace SistemaBiblioteca1
             try
             {
                 Intercambio intercambio = CrearIntercambioDesdeControles();
-                intercambio.InsertarRegistro(intercambio);
 
-                MessageBox.Show("Intercambio guardado correctamente.", "Guardar",
-                                MessageBoxButtons.OK, MessageBoxIcon.Information);
+                bool generaPrestamo = Intercambio.EstatusGeneraPrestamo(intercambio.Estatus);
+                if (generaPrestamo)
+                    Intercambio.ExigirEjemplarLibre(intercambio.IdLibroSolicitado);
+
+                intercambio.InsertarRegistro(intercambio);
+                Prestamo? nuevo = generaPrestamo ? Intercambio.GenerarPrestamo(intercambio) : null;
+
+                MessageBox.Show("Intercambio guardado correctamente." + TextoPrestamoGenerado(nuevo, intercambio),
+                                "Guardar", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 LimpiarControles();
+                RefrescarMisIntercambios(null);
             }
             catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException || ex is FormatException)
             {
@@ -109,6 +226,8 @@ namespace SistemaBiblioteca1
                 }
 
                 txtPuntoEncuentroIntercambio.Text = intercambio.PuntoEncuentro;
+                MarcarRegistro(intercambio.Id);
+                BloquearSalvoEstatus(true);
             }
             catch (ArgumentException ex)
             {
@@ -118,6 +237,9 @@ namespace SistemaBiblioteca1
 
         public void EjecutarActualizar()
         {
+            if (!ExigirRegistroAbierto())
+                return;
+
             if (!ValidarFormulario())
                 return;
 
@@ -129,13 +251,25 @@ namespace SistemaBiblioteca1
                 Intercambio intercambio = CrearIntercambioDesdeControles();
 
                 Intercambio? existente = new Intercambio().ConsultarRegistro(txtId.Text) as Intercambio;
+
+                if (Sesion.EsUsuario &&
+                    (existente == null || existente.IdUsuarioSolicitante != (Sesion.UsuarioActual?.Id ?? -1)))
+                    throw new InvalidOperationException("Solo puedes actualizar tus propios intercambios.");
+
                 if (existente != null)
                     intercambio.FechaRegistro = existente.FechaRegistro;
 
-                intercambio.ActualizarRegistro(intercambio);
+                bool generaPrestamo = Intercambio.EstatusGeneraPrestamo(intercambio.Estatus) &&
+                                      (existente == null || !Intercambio.EstatusGeneraPrestamo(existente.Estatus));
+                if (generaPrestamo)
+                    Intercambio.ExigirEjemplarLibre(intercambio.IdLibroSolicitado);
 
-                MessageBox.Show("Intercambio actualizado correctamente.", "Actualizar",
-                                MessageBoxButtons.OK, MessageBoxIcon.Information);
+                intercambio.ActualizarRegistro(intercambio);
+                Prestamo? nuevo = generaPrestamo ? Intercambio.GenerarPrestamo(intercambio) : null;
+
+                MessageBox.Show("Intercambio actualizado correctamente." + TextoPrestamoGenerado(nuevo, intercambio),
+                                "Actualizar", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                RefrescarMisIntercambios(intercambio.Id);
             }
             catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException || ex is FormatException)
             {
@@ -146,6 +280,9 @@ namespace SistemaBiblioteca1
 
         public void EjecutarEliminar(StatusStrip barraEstado)
         {
+            if (!ExigirRegistroAbierto())
+                return;
+
             if (!ValidarIdObligatorio())
             {
                 MostrarEstado(barraEstado, "Escribe o busca el ID del registro que deseas eliminar.");
@@ -175,15 +312,27 @@ namespace SistemaBiblioteca1
             if (!chkDonacionIntercambio.Checked)
                 idOfrecido = LeerEntero(txtIdLibroOfrecidoIntercambio, "El ID del libro ofrecido");
 
+            EstatusIntercambio estatus = (EstatusIntercambio)cmbEstatusIntercambio.SelectedIndex;
+
             DateTime? fechaConclusion = null;
-            if (dtpFechaConclusionIntercambio.Checked)
+            if (estatus == EstatusIntercambio.Concluido && dtpFechaConclusionIntercambio.Checked)
                 fechaConclusion = dtpFechaConclusionIntercambio.Value.Date;
 
             return new Intercambio(id, idSolicitante, idSolicitado, idOfrecido,
                                    dtpFechaSolicitudIntercambio.Value.Date,
-                                   (EstatusIntercambio)cmbEstatusIntercambio.SelectedIndex,
+                                   estatus,
                                    fechaConclusion,
                                    txtPuntoEncuentroIntercambio.Text);
+        }
+
+        private static string TextoPrestamoGenerado(Prestamo? prestamo, Intercambio intercambio)
+        {
+            if (prestamo == null)
+                return string.Empty;
+
+            return "\n\nEl libro #" + intercambio.IdLibroSolicitado + " ya aparece en «Mis préstamos» del usuario #" +
+                   intercambio.IdUsuarioSolicitante + " (fecha límite: " +
+                   prestamo.FechaLimite.ToString("dd/MM/yyyy") + ").";
         }
 
         private void FijarSolicitanteInvitado()
@@ -254,7 +403,6 @@ namespace SistemaBiblioteca1
         {
             if (chkDonacionIntercambio.Checked)
             {
-                epValidaciones.SetError(txtIdLibroOfrecidoIntercambio, "");
                 return true;
             }
 
@@ -269,7 +417,6 @@ namespace SistemaBiblioteca1
             if (mensaje != null)
                 return MostrarErrorCampo(txtIdLibroOfrecidoIntercambio, mensaje);
 
-            epValidaciones.SetError(txtIdLibroOfrecidoIntercambio, "");
             return true;
         }
 
@@ -282,14 +429,18 @@ namespace SistemaBiblioteca1
             if (esDonacion)
             {
                 txtIdLibroOfrecidoIntercambio.Clear();
-                epValidaciones.SetError(txtIdLibroOfrecidoIntercambio, "");
             }
         }
 
         private void cmbEstatusIntercambio_SelectedIndexChanged(object? sender, EventArgs e)
         {
-            dtpFechaConclusionIntercambio.Checked =
-                cmbEstatusIntercambio.SelectedIndex == (int)EstatusIntercambio.Concluido;
+            bool concluido = cmbEstatusIntercambio.SelectedIndex == (int)EstatusIntercambio.Concluido;
+
+            dtpFechaConclusionIntercambio.Checked = concluido;
+            if (concluido)
+                dtpFechaConclusionIntercambio.Value = DateTime.Today;
+
+            ActualizarVistaConclusion();
         }
 
         private void SoloDigitos_KeyPress(object? sender, KeyPressEventArgs e)
@@ -303,8 +454,8 @@ namespace SistemaBiblioteca1
 
         private void LimpiarControles()
         {
-            LimpiarErrores();
             txtId.Clear();
+            MarcarRegistro(0);
             txtIdUsuarioIntercambio.Clear();
             FijarSolicitanteInvitado();
             txtIdLibroSolicitadoIntercambio.Clear();
@@ -314,6 +465,22 @@ namespace SistemaBiblioteca1
             cmbEstatusIntercambio.SelectedIndex = (int)EstatusIntercambio.Pendiente;
             dtpFechaConclusionIntercambio.Checked = false;
             txtPuntoEncuentroIntercambio.Clear();
+            ActualizarVistaConclusion();
+            BloquearSalvoEstatus(false);
+        }
+
+        private void BloquearSalvoEstatus(bool bloquear)
+        {
+            if (Sesion.EsUsuario)
+                return;
+
+            txtId.Enabled = !bloquear;
+            txtIdUsuarioIntercambio.Enabled = !bloquear;
+            txtIdLibroSolicitadoIntercambio.Enabled = !bloquear;
+            chkDonacionIntercambio.Enabled = !bloquear;
+            txtIdLibroOfrecidoIntercambio.Enabled = !bloquear && !chkDonacionIntercambio.Checked;
+            dtpFechaSolicitudIntercambio.Enabled = !bloquear;
+            txtPuntoEncuentroIntercambio.Enabled = !bloquear;
         }
 
         private void MostrarEstado(StatusStrip barraEstado, string mensaje)

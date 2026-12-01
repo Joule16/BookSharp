@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 using System;
 using SistemaBiblioteca1.Datos;
@@ -194,6 +194,63 @@ namespace SistemaBiblioteca1.Models
                 throw new ArgumentException("La fecha de referencia no puede ser anterior a la solicitud.");
 
             return (fin - fechaSolicitud.Date).Days;
+        }
+
+        public const int DiasDePrestamoPorIntercambio = 7;
+
+        public static bool EstatusGeneraPrestamo(EstatusIntercambio estatus)
+        {
+            return estatus == EstatusIntercambio.Aceptado || estatus == EstatusIntercambio.Concluido;
+        }
+
+        public static Ejemplar ExigirEjemplarLibre(int idLibro)
+        {
+            Ejemplar? libre = Ejemplar.ObtenerTodos()
+                .FirstOrDefault(ej => ej.IdLibro == idLibro && ej.EsActivo && ej.Disponible);
+
+            if (libre == null)
+                throw new InvalidOperationException(
+                    "No hay ejemplares disponibles del libro #" + idLibro + " para entregarlo en este intercambio.");
+
+            return libre;
+        }
+
+        public static Prestamo? GenerarPrestamo(Intercambio intercambio)
+        {
+            if (intercambio == null)
+                throw new ArgumentNullException(nameof(intercambio));
+
+            HashSet<int> ejemplaresDelLibro = new HashSet<int>(
+                Ejemplar.ObtenerTodos()
+                    .Where(ej => ej.IdLibro == intercambio.IdLibroSolicitado)
+                    .Select(ej => ej.Id));
+
+            bool yaLoTiene = Prestamo.ObtenerTodos().Any(p =>
+                p.IdUsuario == intercambio.IdUsuarioSolicitante && p.EsActivo && !p.Devuelto &&
+                ejemplaresDelLibro.Contains(p.IdEjemplar));
+            if (yaLoTiene)
+                return null;
+
+            Ejemplar libre = ExigirEjemplarLibre(intercambio.IdLibroSolicitado);
+
+            int siguienteId = GeneradorId.Nuevo(candidato => Prestamo.ObtenerTodos().Any(p => p.Id == candidato));
+            DateTime hoy = DateTime.Now;
+
+            Prestamo prestamo = new Prestamo(siguienteId, intercambio.IdUsuarioSolicitante, libre.Id, hoy,
+                                             hoy.AddDays(DiasDePrestamoPorIntercambio), true);
+            prestamo.InsertarRegistro(prestamo);
+
+            Ejemplar ocupado = new Ejemplar(libre.Id, libre.IdLibro, libre.CodigoInventario,
+                                            libre.Condicion, false, libre.EsActivo);
+            ocupado.FechaRegistro = libre.FechaRegistro;
+            ocupado.ActualizarRegistro(ocupado);
+
+            return prestamo;
+        }
+
+        public static List<Intercambio> ObtenerTodos()
+        {
+            return listaIntercambios.OrderBy(i => i.Id).ToList();
         }
 
         internal static void CargarDesdeBD(IEnumerable<Intercambio> registros)

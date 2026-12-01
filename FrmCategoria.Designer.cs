@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 namespace SistemaBiblioteca1
 {
@@ -40,7 +40,6 @@ namespace SistemaBiblioteca1
             chkRestringidaMenores = new CheckBox();
             chkEstadoCategoria = new CheckBox();
             pnlFormularioBase.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)epValidaciones).BeginInit();
             SuspendLayout();
             // 
             // pnlFormularioBase
@@ -135,7 +134,6 @@ namespace SistemaBiblioteca1
             Text = "FrmCategoria";
             pnlFormularioBase.ResumeLayout(false);
             pnlFormularioBase.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)epValidaciones).EndInit();
             ResumeLayout(false);
         }
 

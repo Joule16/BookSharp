@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 using System;
 using System.Collections.Generic;
@@ -9,6 +9,7 @@ using System.ComponentModel;
 using System.Data;
 using System.Drawing;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using System.Windows.Forms;
 using SistemaBiblioteca1.Datos;
@@ -18,7 +19,10 @@ namespace SistemaBiblioteca1
 {
     public partial class FrmLibro : FrmBase, IPanelCRUD
     {
+        private const int ID_OPCION_OTRA = -1;
+
         private string rutaImagenOrigen = string.Empty;
+        private readonly ErrorProvider alertaSelector = new ErrorProvider();
 
         public FrmLibro()
         {
@@ -38,11 +42,46 @@ namespace SistemaBiblioteca1
             txtPuntoEntrega.MaxLength = 100;
 
             ConfigurarStock();
+            lblPortada.Text = "Portada (opcional):";
+            cmbEditorialLibro.SelectionChangeCommitted += cmbEditorialLibro_SelectionChangeCommitted;
+            cmbAutorLibro.SelectionChangeCommitted += cmbAutorLibro_SelectionChangeCommitted;
+            cmbCategoriaLibro.SelectionChangeCommitted += cmbCategoriaLibro_SelectionChangeCommitted;
 
             btnCargarPortada.Click += btnCargarPortada_Click;
 
             CargarCatalogos();
             VisibleChanged += (s, e) => { if (Visible) CargarCatalogos(); };
+
+            if (Sesion.EsUsuario)
+            {
+                ActivarIdAutomatico("Mis libros:", CargarLibroElegido);
+                RefrescarMisLibros(null);
+            }
+        }
+
+        private void CargarLibroElegido(int id)
+        {
+            if (id == 0)
+            {
+                LimpiarControles();
+                return;
+            }
+
+            EjecutarBuscar(id.ToString(), alertaSelector);
+        }
+
+        private void RefrescarMisLibros(int? seleccionado)
+        {
+            if (!IdAutomatico)
+                return;
+
+            int yo = Sesion.UsuarioActual?.Id ?? -1;
+
+            List<KeyValuePair<int, string>> lista = new List<KeyValuePair<int, string>>();
+            foreach (Libro l in Libro.ObtenerTodos().Where(x => x.IdPropietario == yo))
+                lista.Add(new KeyValuePair<int, string>(l.Id, l.Titulo));
+
+            CargarMisRegistros(lista, seleccionado);
         }
 
         private bool IsbnDisponible(int? idPropio)
@@ -67,9 +106,17 @@ namespace SistemaBiblioteca1
 
         private void ConfigurarStock()
         {
-            lblStock.Visible = EsAdmin;
-            txtStock.Visible = EsAdmin;
+            lblStock.Visible = true;
+            txtStock.Visible = true;
             txtStock.MaxLength = 3;
+            txtStock.Text = "1";
+
+            if (!EsAdmin)
+            {
+                lblStock.Text = "Unidades (1-" + StockLibro.UNIDADES_MAXIMAS_USUARIO + "):";
+                txtStock.MaxLength = 1;
+                txtStock.Left = lblStock.Right + 6;
+            }
 
             lblPrecio.Visible = EsAdmin;
             txtPrecio.Visible = EsAdmin;
@@ -88,7 +135,6 @@ namespace SistemaBiblioteca1
                     System.Media.SystemSounds.Beep.Play();
                 }
             };
-            txtPrecio.TextChanged += (s, e) => epValidaciones.SetError(txtPrecio, string.Empty);
 
             txtStock.KeyPress += (s, e) =>
             {
@@ -98,7 +144,6 @@ namespace SistemaBiblioteca1
                     System.Media.SystemSounds.Beep.Play();
                 }
             };
-            txtStock.TextChanged += (s, e) => epValidaciones.SetError(txtStock, string.Empty);
         }
 
         private bool ValidarStock(out int stock)
@@ -108,13 +153,22 @@ namespace SistemaBiblioteca1
 
             if (texto.Length == 0)
             {
-                MostrarErrorCampo(txtStock, "Escribe el stock del libro (0 si no hay ejemplares).");
+                MostrarErrorCampo(txtStock, EsAdmin
+                    ? "Escribe el stock del libro (0 si no hay ejemplares)."
+                    : "Escribe cuántas unidades tienes de este libro (de 1 a " + StockLibro.UNIDADES_MAXIMAS_USUARIO + ").");
                 return false;
             }
 
             if (!int.TryParse(texto, out stock) || stock < 0)
             {
                 MostrarErrorCampo(txtStock, "El stock debe ser un número entero, sin signo ni decimales.");
+                return false;
+            }
+
+            if (!EsAdmin && (stock < StockLibro.UNIDADES_MINIMAS_USUARIO || stock > StockLibro.UNIDADES_MAXIMAS_USUARIO))
+            {
+                MostrarErrorCampo(txtStock, "Solo puedes registrar de " + StockLibro.UNIDADES_MINIMAS_USUARIO +
+                                            " a " + StockLibro.UNIDADES_MAXIMAS_USUARIO + " unidades de un mismo libro.");
                 return false;
             }
 
@@ -203,6 +257,18 @@ namespace SistemaBiblioteca1
             }
         }
 
+        private static string AvisoPortadaPendiente(string? ruta)
+        {
+            return ruta != null && GestorImagenes.EsPendiente(ruta)
+                ? "\n\nTu portada quedó pendiente: un administrador debe aprobarla antes de que se muestre."
+                : string.Empty;
+        }
+
+        private void ActualizarEtiquetaPortada(string rutaGuardada)
+        {
+            lblPortada.Text = GestorImagenes.EsPendiente(rutaGuardada) ? "Portada (pendiente):" : "Portada (opcional):";
+        }
+
         private void btnCargarPortada_Click(object? sender, EventArgs e)
         {
             string? ruta = GestorImagenes.SeleccionarImagen();
@@ -212,7 +278,6 @@ namespace SistemaBiblioteca1
             if (GestorImagenes.MostrarVistaPrevia(pbxPortada, ruta))
             {
                 rutaImagenOrigen = ruta;
-                epValidaciones.SetError(pbxPortada, string.Empty);
             }
         }
 
@@ -220,9 +285,17 @@ namespace SistemaBiblioteca1
         {
             try
             {
-                PoblarCombo(cmbAutorLibro, CatalogosBD.ObtenerAutores());
-                PoblarCombo(cmbCategoriaLibro, CatalogosBD.ObtenerCategorias());
-                PoblarCombo(cmbEditorialLibro, CatalogosBD.ObtenerEditoriales());
+                List<ItemCatalogo> autores = CatalogosBD.ObtenerAutores();
+                autores.Add(new ItemCatalogo { Id = ID_OPCION_OTRA, Descripcion = "(Otro)" });
+                PoblarCombo(cmbAutorLibro, autores);
+
+                List<ItemCatalogo> categorias = CatalogosBD.ObtenerCategorias();
+                categorias.Add(new ItemCatalogo { Id = ID_OPCION_OTRA, Descripcion = "(Otra)" });
+                PoblarCombo(cmbCategoriaLibro, categorias);
+
+                List<ItemCatalogo> editoriales = CatalogosBD.ObtenerEditoriales();
+                editoriales.Add(new ItemCatalogo { Id = ID_OPCION_OTRA, Descripcion = "(Otra)" });
+                PoblarCombo(cmbEditorialLibro, editoriales);
             }
             catch (InvalidOperationException ex)
             {
@@ -246,23 +319,147 @@ namespace SistemaBiblioteca1
                 combo.SelectedValue = seleccionado;
         }
 
-        public void EjecutarGuardar()
+        private void cmbEditorialLibro_SelectionChangeCommitted(object? sender, EventArgs e)
         {
-            if (!ValidarFormulario())
+            NuevaOpcion(cmbEditorialLibro, "Nueva editorial", new[] { "Nombre de la editorial:" },
+                datos => datos[0],
+                datos =>
+                {
+                    int id = GeneradorId.Nuevo(i => new Editorial().ConsultarRegistro(i.ToString()) != null);
+                    new Editorial().InsertarRegistro(new Editorial(id, datos[0], CatalogoPendiente.TEXTO, DateTime.Now.Year, true));
+                    return id;
+                });
+        }
+
+        private void cmbAutorLibro_SelectionChangeCommitted(object? sender, EventArgs e)
+        {
+            NuevaOpcion(cmbAutorLibro, "Nuevo autor", new[] { "Nombre(s) del autor:", "Apellido(s) del autor:" },
+                datos => datos[0] + " " + datos[1],
+                datos =>
+                {
+                    int id = GeneradorId.Nuevo(i => new Autor().ConsultarRegistro(i.ToString()) != null);
+                    new Autor().InsertarRegistro(new Autor(id, datos[0], datos[1], CatalogoPendiente.TEXTO, new DateTime(1900, 1, 1), true));
+                    return id;
+                });
+        }
+
+        private void cmbCategoriaLibro_SelectionChangeCommitted(object? sender, EventArgs e)
+        {
+            NuevaOpcion(cmbCategoriaLibro, "Nueva categoría", new[] { "Nombre de la categoría:" },
+                datos => datos[0],
+                datos =>
+                {
+                    int id = GeneradorId.Nuevo(i => new Categoria().ConsultarRegistro(i.ToString()) != null);
+                    new Categoria().InsertarRegistro(new Categoria(id, datos[0], CatalogoPendiente.TEXTO, false, true));
+                    return id;
+                });
+        }
+
+        private void NuevaOpcion(ComboBox combo, string titulo, string[] campos,
+                                 Func<string[], string> descripcion, Func<string[], int> crear)
+        {
+            if (!(combo.SelectedValue is int seleccionado) || seleccionado != ID_OPCION_OTRA)
                 return;
 
-            if (string.IsNullOrEmpty(rutaImagenOrigen))
+            string[]? datos = PedirDatos(titulo, campos);
+            if (datos == null)
             {
-                MostrarErrorCampo(pbxPortada, "Seleccione la portada del libro.");
+                combo.SelectedIndex = -1;
                 return;
             }
+
+            try
+            {
+                string buscada = descripcion(datos);
+                ItemCatalogo? existente = (combo.DataSource as List<ItemCatalogo>)?
+                    .FirstOrDefault(x => x.Id != ID_OPCION_OTRA &&
+                                         string.Equals(x.Descripcion.Trim(), buscada, StringComparison.OrdinalIgnoreCase));
+
+                int id;
+                if (existente != null)
+                {
+                    id = existente.Id;
+                    MessageBox.Show("«" + existente.Descripcion + "» ya estaba registrado; se seleccionó.",
+                                    titulo, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                else
+                {
+                    id = crear(datos);
+                }
+
+                CargarCatalogos();
+                combo.SelectedValue = id;
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException)
+            {
+                MessageBox.Show(ex.Message, "No se pudo agregar", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                combo.SelectedIndex = -1;
+            }
+        }
+
+        private string[]? PedirDatos(string titulo, string[] etiquetas)
+        {
+            using (Form dialogo = new Form())
+            {
+                dialogo.Text = titulo;
+                dialogo.FormBorderStyle = FormBorderStyle.FixedDialog;
+                dialogo.StartPosition = FormStartPosition.CenterParent;
+                dialogo.MaximizeBox = false;
+                dialogo.MinimizeBox = false;
+                dialogo.ShowInTaskbar = false;
+                dialogo.Font = new Font("Segoe UI", 9.5F);
+
+                List<TextBox> cajas = new List<TextBox>();
+                int y = 14;
+                foreach (string texto in etiquetas)
+                {
+                    dialogo.Controls.Add(new Label { Text = texto, AutoSize = true, Location = new Point(14, y) });
+                    TextBox caja = new TextBox { Location = new Point(14, y + 24), Size = new Size(312, 25), MaxLength = 100 };
+                    dialogo.Controls.Add(caja);
+                    cajas.Add(caja);
+                    y += 56;
+                }
+
+                Button aceptar = new Button { Text = "Aceptar", DialogResult = DialogResult.OK, Location = new Point(166, y + 4), Size = new Size(76, 28) };
+                Button cancelar = new Button { Text = "Cancelar", DialogResult = DialogResult.Cancel, Location = new Point(250, y + 4), Size = new Size(76, 28) };
+                dialogo.Controls.AddRange(new Control[] { aceptar, cancelar });
+                dialogo.AcceptButton = aceptar;
+                dialogo.CancelButton = cancelar;
+                dialogo.ClientSize = new Size(340, y + 44);
+
+                dialogo.FormClosing += (s, e) =>
+                {
+                    if (dialogo.DialogResult != DialogResult.OK)
+                        return;
+
+                    TextBox? vacia = cajas.FirstOrDefault(x => string.IsNullOrWhiteSpace(x.Text));
+                    if (vacia != null)
+                    {
+                        MessageBox.Show("Llena todos los campos.", titulo, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        e.Cancel = true;
+                        vacia.Focus();
+                    }
+                };
+
+                return dialogo.ShowDialog(this) == DialogResult.OK
+                    ? cajas.Select(x => x.Text.Trim()).ToArray()
+                    : null;
+            }
+        }
+
+        public void EjecutarGuardar()
+        {
+            AsegurarIdNuevo(candidatoId => Libro.ObtenerTodos().Any(reg => reg.Id == candidatoId));
+
+            if (!ValidarFormulario())
+                return;
 
             if (!IsbnDisponible(null))
                 return;
 
             int stock = 0;
             decimal precio = 0m;
-            if (EsAdmin && (!ValidarStock(out stock) || !ValidarPrecio(out precio)))
+            if (!ValidarStock(out stock) || (EsAdmin && !ValidarPrecio(out precio)))
                 return;
 
             string? rutaGuardada = null;
@@ -289,19 +486,23 @@ namespace SistemaBiblioteca1
                     throw new InvalidOperationException("Ya existe un libro con el id " + libro.Id + ".");
 
                 string nombreUnico = "Libro_" + libro.Id + "_" + Guid.NewGuid().ToString("N").Substring(0, 8);
-                rutaGuardada = GestorImagenes.GuardarImagen(rutaImagenOrigen, nombreUnico);
-                if (rutaGuardada == null)
-                    return;
+                if (!string.IsNullOrEmpty(rutaImagenOrigen))
+                {
+                    rutaGuardada = GestorImagenes.GuardarImagen(rutaImagenOrigen, nombreUnico, pendiente: Sesion.EsUsuario);
+                    if (rutaGuardada == null)
+                        return;
+                }
 
-                libro.RutaImagen = rutaGuardada;
+                libro.RutaImagen = rutaGuardada ?? string.Empty;
 
                 libro.InsertarRegistro(libro);
 
-                string avisoStock = EsAdmin ? AplicarStock(libro.Id, stock) : string.Empty;
+                string avisoStock = AplicarStock(libro.Id, stock);
 
-                MessageBox.Show("Libro guardado correctamente." + avisoStock, "Guardar",
+                MessageBox.Show("Libro guardado correctamente." + avisoStock + AvisoPortadaPendiente(rutaGuardada), "Guardar",
                                 MessageBoxButtons.OK, MessageBoxIcon.Information);
                 LimpiarControles();
+                RefrescarMisLibros(null);
             }
             catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException || ex is FormatException)
             {
@@ -337,14 +538,17 @@ namespace SistemaBiblioteca1
                 txtPuntoEntrega.Text = libro.PuntoEntrega;
                 chkEstadoLibro.Checked = libro.EsActivo;
 
+                txtStock.Text = StockLibro.Contar(libro.Id).ToString();
+
                 if (EsAdmin)
                 {
-                    txtStock.Text = StockLibro.Contar(libro.Id).ToString();
                     txtPrecio.Text = libro.Precio.ToString("0.00", CultureInfo.InvariantCulture);
                 }
 
                 rutaImagenOrigen = string.Empty;
                 GestorImagenes.CargarGuardada(pbxPortada, libro.RutaImagen);
+                ActualizarEtiquetaPortada(libro.RutaImagen);
+                MarcarRegistro(libro.Id);
             }
             catch (ArgumentException ex)
             {
@@ -354,6 +558,9 @@ namespace SistemaBiblioteca1
 
         public void EjecutarActualizar()
         {
+            if (!ExigirRegistroAbierto())
+                return;
+
             if (!ValidarFormulario())
                 return;
 
@@ -363,7 +570,7 @@ namespace SistemaBiblioteca1
 
             int stock = 0;
             decimal precio = 0m;
-            if (EsAdmin && (!ValidarStock(out stock) || !ValidarPrecio(out precio) || !ConfirmarReduccionStock(stock)))
+            if (!ValidarStock(out stock) || (EsAdmin && !ValidarPrecio(out precio)) || !ConfirmarReduccionStock(stock))
                 return;
 
             string? rutaNueva = null;
@@ -391,7 +598,7 @@ namespace SistemaBiblioteca1
                 if (!string.IsNullOrEmpty(rutaImagenOrigen))
                 {
                     string nombreUnico = "Libro_" + libro.Id + "_" + Guid.NewGuid().ToString("N").Substring(0, 8);
-                    rutaNueva = GestorImagenes.GuardarImagen(rutaImagenOrigen, nombreUnico);
+                    rutaNueva = GestorImagenes.GuardarImagen(rutaImagenOrigen, nombreUnico, pendiente: Sesion.EsUsuario);
                     if (rutaNueva == null)
                         return;
 
@@ -406,10 +613,11 @@ namespace SistemaBiblioteca1
                     rutaImagenOrigen = string.Empty;
                 }
 
-                string avisoStock = EsAdmin ? AplicarStock(libro.Id, stock) : string.Empty;
+                string avisoStock = AplicarStock(libro.Id, stock);
 
-                MessageBox.Show("Libro actualizado correctamente." + avisoStock, "Actualizar",
+                MessageBox.Show("Libro actualizado correctamente." + avisoStock + AvisoPortadaPendiente(rutaNueva), "Actualizar",
                                 MessageBoxButtons.OK, MessageBoxIcon.Information);
+                RefrescarMisLibros(libro.Id);
             }
             catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException || ex is FormatException)
             {
@@ -423,6 +631,9 @@ namespace SistemaBiblioteca1
 
         public void EjecutarEliminar(StatusStrip barraEstado)
         {
+            if (!ExigirRegistroAbierto())
+                return;
+
             if (!ValidarIdObligatorio())
             {
                 MostrarEstado(barraEstado, "Escribe o busca el ID del registro que deseas eliminar.");
@@ -548,15 +759,15 @@ namespace SistemaBiblioteca1
 
         private int LeerSeleccion(ComboBox combo, string nombreCampo)
         {
-            if (combo.SelectedValue == null || !int.TryParse(combo.SelectedValue.ToString(), out int valor))
+            if (combo.SelectedValue == null || !int.TryParse(combo.SelectedValue.ToString(), out int valor) || valor < 0)
                 throw new FormatException(nombreCampo + " debe elegirse de la lista.");
             return valor;
         }
 
         private void LimpiarControles()
         {
-            LimpiarErrores();
             txtId.Clear();
+            MarcarRegistro(0);
             txtTituloLibro.Clear();
             txtIsbn.Clear();
             cmbAutorLibro.SelectedIndex = -1;
@@ -564,12 +775,13 @@ namespace SistemaBiblioteca1
             cmbEditorialLibro.SelectedIndex = -1;
             txtAnioPublicacion.Clear();
             txtPuntoEntrega.Clear();
-            txtStock.Clear();
+            txtStock.Text = "1";
             txtPrecio.Clear();
             chkEstadoLibro.Checked = false;
 
             rutaImagenOrigen = string.Empty;
             GestorImagenes.CargarGuardada(pbxPortada, string.Empty);
+            ActualizarEtiquetaPortada(string.Empty);
         }
 
         private void MostrarEstado(StatusStrip barraEstado, string mensaje)

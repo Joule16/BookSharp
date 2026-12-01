@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 using System;
 using System.IO;
@@ -16,7 +16,8 @@ namespace SistemaBiblioteca1.Models
     public enum RolUsuario
     {
         Usuario = 0,
-        Administrador = 1
+        Administrador = 1,
+        Moderador = 2
     }
 
     public class Usuario : EntidadBase, IAlmacenamientoCRUD
@@ -349,6 +350,11 @@ namespace SistemaBiblioteca1.Models
         public bool EsAdministrador()
         {
             return Rol == RolUsuario.Administrador;
+        }
+
+        public bool EsModerador()
+        {
+            return Rol == RolUsuario.Moderador;
         }
 
         public bool PuedeSolicitarPrestamo()

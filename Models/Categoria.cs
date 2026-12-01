@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 using SistemaBiblioteca1.Models;
 using System;
@@ -80,6 +80,11 @@ namespace SistemaBiblioteca1.Models
                 return true;
             return edadUsuario >= edadMinima;
         }
+        public static List<Categoria> ObtenerTodos()
+        {
+            return new List<Categoria>(listaCategorias);
+        }
+
         internal static void CargarDesdeBD(IEnumerable<Categoria> registros)
         {
             listaCategorias.Clear();

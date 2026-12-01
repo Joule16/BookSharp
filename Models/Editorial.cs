@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 using System;
 using SistemaBiblioteca1.Datos;
@@ -92,6 +92,11 @@ namespace SistemaBiblioteca1.Models
             if (anioReferencia < anioFundacion)
                 throw new ArgumentException("El año de referencia no puede ser anterior a la fundación.");
             return anioReferencia - anioFundacion;
+        }
+
+        public static List<Editorial> ObtenerTodos()
+        {
+            return new List<Editorial>(listaEditoriales);
         }
 
         internal static void CargarDesdeBD(IEnumerable<Editorial> registros)

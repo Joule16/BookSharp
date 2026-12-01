@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 using System;
 using System.Collections.Generic;
@@ -16,6 +16,8 @@ namespace SistemaBiblioteca1
 {
     public partial class FrmUsuario : FrmBase, IPanelCRUD
     {
+        private readonly List<RolUsuario> rolesDisponibles = new List<RolUsuario>();
+
         public FrmUsuario()
         {
             InitializeComponent();
@@ -30,7 +32,15 @@ namespace SistemaBiblioteca1
             ConfigurarCampoTexto(txtIdUniversitarioUsuario, "ID universitario");
             ConfigurarCampoLista(cmbRolUsuario, "Rol");
 
-            txtContrasenaUsuario.TextChanged += (s, e) => epValidaciones.SetError(txtContrasenaUsuario, "");
+            rolesDisponibles.Add(RolUsuario.Usuario);
+            if (Sesion.EsAdministrador)
+            {
+                rolesDisponibles.Add(RolUsuario.Moderador);
+                rolesDisponibles.Add(RolUsuario.Administrador);
+            }
+            cmbRolUsuario.Items.Clear();
+            foreach (RolUsuario r in rolesDisponibles)
+                cmbRolUsuario.Items.Add(r.ToString());
 
             txtIdUniversitarioUsuario.MaxLength = 9;
             txtIdUniversitarioUsuario.KeyPress += (s, e) =>
@@ -42,6 +52,8 @@ namespace SistemaBiblioteca1
 
         public void EjecutarGuardar()
         {
+            AsegurarIdNuevo(candidatoId => new Usuario().ConsultarRegistro(candidatoId.ToString()) != null);
+
             if (!ValidarFormulario())
                 return;
 
@@ -85,7 +97,7 @@ namespace SistemaBiblioteca1
                 txtEmailUsuario.Text = usuario.Email;
                 txtTelefonoUsuario.Text = usuario.Telefono;
                 txtIdUniversitarioUsuario.Text = usuario.IdUniversitario;
-                cmbRolUsuario.SelectedIndex = (int)usuario.Rol;
+                cmbRolUsuario.SelectedIndex = rolesDisponibles.IndexOf(usuario.Rol);
                 chkEstadoUsuario.Checked = usuario.EsActivo;
 
                 txtContrasenaUsuario.Clear();
@@ -98,6 +110,9 @@ namespace SistemaBiblioteca1
 
         public void EjecutarActualizar()
         {
+            if (!ExigirRegistroAbierto())
+                return;
+
             if (!ValidarFormulario())
                 return;
 
@@ -136,6 +151,9 @@ namespace SistemaBiblioteca1
 
         public void EjecutarEliminar(StatusStrip barraEstado)
         {
+            if (!ExigirRegistroAbierto())
+                return;
+
             if (!ValidarIdObligatorio())
             {
                 MostrarEstado(barraEstado, "Escribe o busca el ID del registro que deseas eliminar.");
@@ -160,14 +178,16 @@ namespace SistemaBiblioteca1
             if (!int.TryParse(txtId.Text, out int id))
                 throw new FormatException("El id debe ser un número entero.");
 
+            if (cmbRolUsuario.SelectedIndex < 0 || cmbRolUsuario.SelectedIndex >= rolesDisponibles.Count)
+                throw new FormatException("Elige un rol de la lista.");
+
             return new Usuario(id, txtNombreUsuario.Text, txtApellidoUsuario.Text, txtEmailUsuario.Text,
                                txtTelefonoUsuario.Text, txtIdUniversitarioUsuario.Text, chkEstadoUsuario.Checked,
-                               (RolUsuario)cmbRolUsuario.SelectedIndex);
+                               rolesDisponibles[cmbRolUsuario.SelectedIndex]);
         }
 
         private void LimpiarControles()
         {
-            LimpiarErrores();
             txtId.Clear();
             txtNombreUsuario.Clear();
             txtApellidoUsuario.Clear();
@@ -204,7 +224,6 @@ namespace SistemaBiblioteca1
             if (mensaje != null)
                 return MostrarErrorCampo(txtContrasenaUsuario, mensaje);
 
-            epValidaciones.SetError(txtContrasenaUsuario, "");
             return true;
         }
 

@@ -1,7 +1,7 @@
-//   Equipo 2
+﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 
 using SistemaBiblioteca1.Datos;
@@ -34,13 +34,26 @@ namespace SistemaBiblioteca1
                 return;
             }
 
-            using (FrmLogin login = new FrmLogin())
-            {
-                if (login.ShowDialog() != DialogResult.OK)
-                    return;
-            }
+            bool volverAlLogin;
 
-            Application.Run(new FrmMaestro());
+            do
+            {
+                using (FrmLogin login = new FrmLogin())
+                {
+                    if (login.ShowDialog() != DialogResult.OK)
+                        return;
+                }
+
+                using (FrmMaestro maestro = new FrmMaestro())
+                {
+                    Application.Run(maestro);
+                    volverAlLogin = maestro.CerrarSesionSolicitado;
+                }
+
+                if (volverAlLogin)
+                    Sesion.Cerrar();
+            }
+            while (volverAlLogin);
         }
 
         private static bool IniciarBaseDatos()
@@ -81,7 +94,7 @@ namespace SistemaBiblioteca1
                     mayorId = existente.Id;
             }
 
-            Usuario admin = new Usuario(mayorId + 1, "Administrador", "Sistema", CORREO_ADMIN_INICIAL,
+            Usuario admin = new Usuario(GeneradorId.Nuevo(candidatoId => Usuario.ObtenerTodos().Exists(uExistente => uExistente.Id == candidatoId)), "Administrador", "Sistema", CORREO_ADMIN_INICIAL,
                                         "3300000000", "ADMIN", true, RolUsuario.Administrador);
             admin.EstablecerContrasena(CONTRASENA_ADMIN_INICIAL);
             admin.InsertarRegistro(admin);

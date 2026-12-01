@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 using System;
 using System.Collections.Generic;
@@ -73,12 +73,28 @@ namespace SistemaBiblioteca1
         public static void Agregar(Form modulo, ErrorProvider errores, StatusStrip estado,
                                    bool puedeGuardar, bool puedeActualizar, bool puedeEliminar)
         {
+            Agregar(modulo, errores, estado, puedeGuardar, puedeActualizar, puedeEliminar, true);
+        }
+
+        public static void Agregar(Form modulo, ErrorProvider errores, StatusStrip estado,
+                                   bool puedeGuardar, bool puedeActualizar, bool puedeEliminar,
+                                   bool mostrarBusquedaPorId)
+        {
             IPanelCRUD crud = modulo as IPanelCRUD;
             if (crud == null) return;
 
             BarraAccionesPersona3 barra = new BarraAccionesPersona3(crud, errores, estado);
             barra.FijarPermisos(puedeGuardar, puedeActualizar, puedeEliminar);
+            if (!mostrarBusquedaPorId)
+                barra.OcultarBusquedaPorId();
             modulo.Controls.Add(barra);
+        }
+
+        public void OcultarBusquedaPorId()
+        {
+            _lblBuscar.Visible = false;
+            _txtBuscar.Visible = false;
+            _btnBuscar.Visible = false;
         }
 
         public void FijarPermisos(bool puedeGuardar, bool puedeActualizar, bool puedeEliminar)

@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 using System;
 using SistemaBiblioteca1.Datos;
@@ -117,6 +117,13 @@ namespace SistemaBiblioteca1.Models
         public bool TienePermiso(int nivelRequerido)
         {
             return EsActivo && nivelAcceso >= nivelRequerido;
+        }
+
+        public static List<Administrador> ObtenerTodos()
+        {
+            List<Administrador> copia = new List<Administrador>(listaAdministradores);
+            copia.Sort((x, y) => x.Id.CompareTo(y.Id));
+            return copia;
         }
 
         internal static void CargarDesdeBD(IEnumerable<Administrador> registros)

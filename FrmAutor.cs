@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 using System;
 using System.Collections.Generic;
@@ -35,6 +35,8 @@ namespace SistemaBiblioteca1
 
         public void EjecutarGuardar()
         {
+            AsegurarIdNuevo(candidatoId => new Autor().ConsultarRegistro(candidatoId.ToString()) != null);
+
             if (!ValidarFormulario())
                 return;
 
@@ -94,6 +96,9 @@ namespace SistemaBiblioteca1
 
         public void EjecutarActualizar()
         {
+            if (!ExigirRegistroAbierto())
+                return;
+
             if (!ValidarFormulario())
                 return;
 
@@ -126,6 +131,9 @@ namespace SistemaBiblioteca1
 
         public void EjecutarEliminar(StatusStrip barraEstado)
         {
+            if (!ExigirRegistroAbierto())
+                return;
+
             if (!ValidarIdObligatorio())
             {
                 MostrarEstado(barraEstado, "Escribe o busca el ID del registro que deseas eliminar.");
@@ -160,7 +168,6 @@ namespace SistemaBiblioteca1
 
         private void LimpiarControles()
         {
-            LimpiarErrores();
             txtId.Clear();
             txtNombreAutor.Clear();
             txtApellidoAutor.Clear();

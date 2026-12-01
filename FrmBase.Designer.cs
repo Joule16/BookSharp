@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 // Actividad 2.4
 namespace SistemaBiblioteca1
@@ -27,8 +27,6 @@ namespace SistemaBiblioteca1
             pnlFormularioBase = new Panel();
             lblId = new Label();
             txtId = new TextBox();
-            epValidaciones = new ErrorProvider(components);
-            ((System.ComponentModel.ISupportInitialize)epValidaciones).BeginInit();
             pnlFormularioBase.SuspendLayout();
             SuspendLayout();
             // 
@@ -62,10 +60,6 @@ namespace SistemaBiblioteca1
             txtId.Size = new Size(185, 27);
             txtId.TabIndex = 1;
             // 
-            // epValidaciones
-            // 
-            epValidaciones.ContainerControl = this;
-            // 
             // FrmBase
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
@@ -75,7 +69,6 @@ namespace SistemaBiblioteca1
             Margin = new Padding(2, 2, 2, 2);
             Name = "FrmBase";
             Text = "FrmBase";
-            ((System.ComponentModel.ISupportInitialize)epValidaciones).EndInit();
             pnlFormularioBase.ResumeLayout(false);
             pnlFormularioBase.PerformLayout();
             ResumeLayout(false);
@@ -86,6 +79,5 @@ namespace SistemaBiblioteca1
         protected Panel pnlFormularioBase;
         protected Label lblId;
         protected TextBox txtId;
-        protected ErrorProvider epValidaciones;
     }
 }

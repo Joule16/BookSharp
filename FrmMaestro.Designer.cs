@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 // Actividad 2.4
 namespace SistemaBiblioteca1
@@ -86,7 +86,7 @@ namespace SistemaBiblioteca1
             label2.Name = "label2";
             label2.Size = new Size(101, 15);
             label2.TabIndex = 1;
-            label2.Text = "Villa Olivarez Ariel";
+            label2.Text = "Villa Olivares Ariel";
             // 
             // label1
             // 

@@ -1,7 +1,7 @@
-//   Equipo 2
+﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 using System;
 using System.Collections.Generic;
@@ -12,6 +12,9 @@ namespace SistemaBiblioteca1.Models
     public static class StockLibro
     {
         public const int STOCK_MAXIMO = 500;
+
+        public const int UNIDADES_MINIMAS_USUARIO = 1;
+        public const int UNIDADES_MAXIMAS_USUARIO = 3;
 
         public static int Contar(int idLibro)
         {
@@ -59,7 +62,7 @@ namespace SistemaBiblioteca1.Models
         private static void CrearEjemplar(int idLibro)
         {
             List<Ejemplar> todos = Ejemplar.ObtenerTodos();
-            int nuevoId = todos.Count == 0 ? 1 : todos.Max(x => x.Id) + 1;
+            int nuevoId = GeneradorId.Nuevo(candidato => todos.Any(x => x.Id == candidato));
 
             string codigo = "E" + nuevoId;
             int sufijo = 0;

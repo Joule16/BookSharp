@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 using System;
 using System.Drawing;
@@ -13,6 +13,41 @@ namespace SistemaBiblioteca1
     public static class GestorImagenes
     {
         public const string NombreCarpeta = "ImagenesDatos";
+
+        public const string SubcarpetaPendientes = "Pendientes";
+
+        public static bool EsPendiente(string rutaRelativa)
+        {
+            if (string.IsNullOrWhiteSpace(rutaRelativa))
+                return false;
+
+            return rutaRelativa.Replace('\\', '/')
+                .StartsWith(NombreCarpeta + "/" + SubcarpetaPendientes + "/", StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static string? AprobarPendiente(string rutaPendiente)
+        {
+            try
+            {
+                string origen = ObtenerRutaCompleta(rutaPendiente);
+                if (!File.Exists(origen))
+                {
+                    MessageBox.Show("El archivo de la portada ya no existe.", "Portada",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return null;
+                }
+
+                string rutaNueva = Path.Combine(NombreCarpeta, Path.GetFileName(rutaPendiente));
+                File.Move(origen, ObtenerRutaCompleta(rutaNueva), true);
+                return rutaNueva;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                MessageBox.Show("No se pudo aprobar la portada:\n" + ex.Message, "Portada",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return null;
+            }
+        }
 
         public const string FiltroImagenes =
             "Archivos de imagen (*.jpg;*.jpeg;*.png;*.bmp)|*.jpg;*.jpeg;*.png;*.bmp";
@@ -121,7 +156,7 @@ namespace SistemaBiblioteca1
                 MostrarVistaPrevia(pbx, rutaCompleta);
         }
 
-        public static string? GuardarImagen(string rutaOrigen, string? nombreBase = null, string rutaAnterior = "")
+        public static string? GuardarImagen(string rutaOrigen, string? nombreBase = null, string rutaAnterior = "", bool pendiente = false)
         {
             if (string.IsNullOrWhiteSpace(rutaOrigen))
                 return null;
@@ -135,7 +170,10 @@ namespace SistemaBiblioteca1
                 string nombre = string.IsNullOrWhiteSpace(nombreBase) ? Guid.NewGuid().ToString() : nombreBase;
                 string nombreFinal = nombre + extension;
 
-                string rutaRelativa = Path.Combine(NombreCarpeta, nombreFinal);
+                string carpetaRelativa = pendiente ? Path.Combine(NombreCarpeta, SubcarpetaPendientes) : NombreCarpeta;
+                Directory.CreateDirectory(ObtenerRutaCompleta(carpetaRelativa));
+
+                string rutaRelativa = Path.Combine(carpetaRelativa, nombreFinal);
                 string rutaDestino = ObtenerRutaCompleta(rutaRelativa);
 
                 if (!string.Equals(Path.GetFullPath(rutaOrigen), Path.GetFullPath(rutaDestino),

@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 using SistemaBiblioteca1.Models;
 using System;
@@ -362,6 +362,19 @@ namespace SistemaBiblioteca1.Models
             fechaDevolucionReal = null;
             devuelto = false;
             EsActivo = false;
+        }
+
+        public const int MaximoVigentesPorUsuario = 3;
+
+        public static int ContarVigentesDe(int idUsuario)
+        {
+            int total = 0;
+            foreach (Prestamo p in listaPrestamos)
+            {
+                if (p.IdUsuario == idUsuario && p.EsActivo && !p.Devuelto)
+                    total++;
+            }
+            return total;
         }
 
         public static List<Prestamo> ObtenerTodos()

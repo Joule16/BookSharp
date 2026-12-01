@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 // Actividad 2.5
 namespace SistemaBiblioteca1
@@ -36,7 +36,6 @@ namespace SistemaBiblioteca1
             lblContadorHistorial = new Label();
             lstHistorial = new ListBox();
             pnlFormularioBase.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)epValidaciones).BeginInit();
             ((System.ComponentModel.ISupportInitialize)dgvEjemplares).BeginInit();
             SuspendLayout();
             // 
@@ -205,10 +204,10 @@ namespace SistemaBiblioteca1
             // 
             // btnAgregarDetalle
             // 
-            btnAgregarDetalle.Location = new Point(346, 151);
+            btnAgregarDetalle.Location = new Point(346, 146);
             btnAgregarDetalle.Margin = new Padding(3, 2, 3, 2);
             btnAgregarDetalle.Name = "btnAgregarDetalle";
-            btnAgregarDetalle.Size = new Size(132, 22);
+            btnAgregarDetalle.Size = new Size(150, 34);
             btnAgregarDetalle.TabIndex = 14;
             btnAgregarDetalle.Text = "Agregar";
             btnAgregarDetalle.UseVisualStyleBackColor = true;
@@ -217,19 +216,19 @@ namespace SistemaBiblioteca1
             // dgvEjemplares
             // 
             dgvEjemplares.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dgvEjemplares.Location = new Point(3, 186);
+            dgvEjemplares.Location = new Point(3, 194);
             dgvEjemplares.Margin = new Padding(3, 2, 3, 2);
             dgvEjemplares.Name = "dgvEjemplares";
             dgvEjemplares.RowHeadersWidth = 51;
-            dgvEjemplares.Size = new Size(554, 71);
+            dgvEjemplares.Size = new Size(700, 104);
             dgvEjemplares.TabIndex = 16;
             // 
             // btnEliminarDetalle
             // 
-            btnEliminarDetalle.Location = new Point(376, 300);
+            btnEliminarDetalle.Location = new Point(492, 318);
             btnEliminarDetalle.Margin = new Padding(3, 2, 3, 2);
             btnEliminarDetalle.Name = "btnEliminarDetalle";
-            btnEliminarDetalle.Size = new Size(83, 22);
+            btnEliminarDetalle.Size = new Size(104, 36);
             btnEliminarDetalle.TabIndex = 17;
             btnEliminarDetalle.Text = "Eliminar";
             btnEliminarDetalle.UseVisualStyleBackColor = true;
@@ -237,10 +236,10 @@ namespace SistemaBiblioteca1
             // 
             // btnVaciarDetalle
             // 
-            btnVaciarDetalle.Location = new Point(476, 300);
+            btnVaciarDetalle.Location = new Point(604, 318);
             btnVaciarDetalle.Margin = new Padding(3, 2, 3, 2);
             btnVaciarDetalle.Name = "btnVaciarDetalle";
-            btnVaciarDetalle.Size = new Size(83, 22);
+            btnVaciarDetalle.Size = new Size(100, 36);
             btnVaciarDetalle.TabIndex = 18;
             btnVaciarDetalle.Text = "Vaciar";
             btnVaciarDetalle.UseVisualStyleBackColor = true;
@@ -249,7 +248,7 @@ namespace SistemaBiblioteca1
             // label1
             // 
             label1.AutoSize = true;
-            label1.Location = new Point(20, 304);
+            label1.Location = new Point(13, 331);
             label1.Name = "label1";
             label1.Size = new Size(67, 15);
             label1.TabIndex = 19;
@@ -258,7 +257,7 @@ namespace SistemaBiblioteca1
             // lblContadorDetalle
             // 
             lblContadorDetalle.AutoSize = true;
-            lblContadorDetalle.Location = new Point(93, 304);
+            lblContadorDetalle.Location = new Point(100, 331);
             lblContadorDetalle.Name = "lblContadorDetalle";
             lblContadorDetalle.Size = new Size(0, 15);
             lblContadorDetalle.TabIndex = 20;
@@ -266,10 +265,10 @@ namespace SistemaBiblioteca1
             // btnExportar
             // 
             btnExportar.CausesValidation = false;
-            btnExportar.Location = new Point(122, 300);
+            btnExportar.Location = new Point(170, 318);
             btnExportar.Margin = new Padding(3, 2, 3, 2);
             btnExportar.Name = "btnExportar";
-            btnExportar.Size = new Size(66, 22);
+            btnExportar.Size = new Size(104, 36);
             btnExportar.TabIndex = 22;
             btnExportar.Text = "Exportar";
             btnExportar.UseVisualStyleBackColor = true;
@@ -278,10 +277,10 @@ namespace SistemaBiblioteca1
             // btnImportar
             // 
             btnImportar.CausesValidation = false;
-            btnImportar.Location = new Point(205, 300);
+            btnImportar.Location = new Point(282, 318);
             btnImportar.Margin = new Padding(3, 2, 3, 2);
             btnImportar.Name = "btnImportar";
-            btnImportar.Size = new Size(66, 22);
+            btnImportar.Size = new Size(104, 36);
             btnImportar.TabIndex = 23;
             btnImportar.Text = "Importar";
             btnImportar.UseVisualStyleBackColor = true;
@@ -290,10 +289,10 @@ namespace SistemaBiblioteca1
             // btnVisor
             // 
             btnVisor.CausesValidation = false;
-            btnVisor.Location = new Point(292, 300);
+            btnVisor.Location = new Point(394, 318);
             btnVisor.Margin = new Padding(3, 2, 3, 2);
             btnVisor.Name = "btnVisor";
-            btnVisor.Size = new Size(66, 22);
+            btnVisor.Size = new Size(90, 36);
             btnVisor.TabIndex = 24;
             btnVisor.Text = "Visor";
             btnVisor.UseVisualStyleBackColor = true;
@@ -302,10 +301,10 @@ namespace SistemaBiblioteca1
             // btnRegistrarEstado
             // 
             btnRegistrarEstado.CausesValidation = false;
-            btnRegistrarEstado.Location = new Point(38, 343);
+            btnRegistrarEstado.Location = new Point(13, 366);
             btnRegistrarEstado.Margin = new Padding(3, 2, 3, 2);
             btnRegistrarEstado.Name = "btnRegistrarEstado";
-            btnRegistrarEstado.Size = new Size(132, 22);
+            btnRegistrarEstado.Size = new Size(180, 36);
             btnRegistrarEstado.TabIndex = 25;
             btnRegistrarEstado.Text = "Registrar Estado";
             btnRegistrarEstado.UseVisualStyleBackColor = true;
@@ -314,10 +313,10 @@ namespace SistemaBiblioteca1
             // btnDeshacer
             // 
             btnDeshacer.CausesValidation = false;
-            btnDeshacer.Location = new Point(229, 343);
+            btnDeshacer.Location = new Point(201, 366);
             btnDeshacer.Margin = new Padding(3, 2, 3, 2);
             btnDeshacer.Name = "btnDeshacer";
-            btnDeshacer.Size = new Size(132, 22);
+            btnDeshacer.Size = new Size(180, 36);
             btnDeshacer.TabIndex = 26;
             btnDeshacer.Text = "Deshacer Último";
             btnDeshacer.UseVisualStyleBackColor = true;
@@ -326,7 +325,7 @@ namespace SistemaBiblioteca1
             // lblCima
             // 
             lblCima.AutoSize = true;
-            lblCima.Location = new Point(13, 367);
+            lblCima.Location = new Point(13, 410);
             lblCima.Name = "lblCima";
             lblCima.Size = new Size(201, 15);
             lblCima.TabIndex = 28;
@@ -335,7 +334,7 @@ namespace SistemaBiblioteca1
             // lblContadorHistorial
             // 
             lblContadorHistorial.AutoSize = true;
-            lblContadorHistorial.Location = new Point(391, 350);
+            lblContadorHistorial.Location = new Point(395, 376);
             lblContadorHistorial.Name = "lblContadorHistorial";
             lblContadorHistorial.Size = new Size(128, 15);
             lblContadorHistorial.TabIndex = 27;
@@ -345,10 +344,10 @@ namespace SistemaBiblioteca1
             // 
             lstHistorial.FormattingEnabled = true;
             lstHistorial.HorizontalScrollbar = true;
-            lstHistorial.Location = new Point(3, 412);
+            lstHistorial.Location = new Point(3, 434);
             lstHistorial.Margin = new Padding(3, 2, 3, 2);
             lstHistorial.Name = "lstHistorial";
-            lstHistorial.Size = new Size(556, 79);
+            lstHistorial.Size = new Size(700, 79);
             lstHistorial.TabIndex = 29;
             // 
             // FrmPrestamo
@@ -361,7 +360,6 @@ namespace SistemaBiblioteca1
             Text = "FrmPrestamo";
             pnlFormularioBase.ResumeLayout(false);
             pnlFormularioBase.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)epValidaciones).EndInit();
             ((System.ComponentModel.ISupportInitialize)dgvEjemplares).EndInit();
             ResumeLayout(false);
         }

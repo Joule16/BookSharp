@@ -1,10 +1,11 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 using System;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 using SistemaBiblioteca1.Models;
 
@@ -95,13 +96,7 @@ namespace SistemaBiblioteca1
 
         private static int SiguienteId()
         {
-            int mayor = 0;
-            foreach (Usuario u in Usuario.ObtenerTodos())
-            {
-                if (u.Id > mayor)
-                    mayor = u.Id;
-            }
-            return mayor + 1;
+            return GeneradorId.Nuevo(candidato => Usuario.ObtenerTodos().Any(u => u.Id == candidato));
         }
 
         private static bool ExisteCorreo(string correo)

@@ -8,8 +8,6 @@ SET NAMES utf8mb4;
 
 USE Intercambio_libros;
 
--- El UNO: encabezado del pedido. IdPedido lo genera el servidor (AUTO_INCREMENT)
--- y la app lo recupera con SELECT LAST_INSERT_ID().
 CREATE TABLE IF NOT EXISTS Pedidos
 (
     IdPedido  INT           NOT NULL AUTO_INCREMENT,
@@ -24,7 +22,6 @@ CREATE TABLE IF NOT EXISTS Pedidos
     CONSTRAINT CK_Pedidos_Total   CHECK (Total >= 0)
 ) ENGINE = InnoDB;
 
--- Los MUCHOS: una fila por línea del carrito.
 CREATE TABLE IF NOT EXISTS Detalles_Pedidos
 (
     IdDetalle      INT           NOT NULL AUTO_INCREMENT,

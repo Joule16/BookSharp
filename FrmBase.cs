@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 using System;
 using System.Collections.Generic;
@@ -41,6 +41,14 @@ namespace SistemaBiblioteca1
 
             ConfigurarCampoEntero(txtId, "ID");
             txtId.MaxLength = LONGITUD_MAXIMA_ID;
+
+            // El administrador y el moderador ven el campo ID (si lo dejan vacío se genera uno al azar).
+            // Las demás cuentas no lo ven: su ID siempre es aleatorio.
+            if (!Sesion.EsAdministrador && !Sesion.EsModerador)
+            {
+                txtId.Visible = false;
+                lblId.Visible = false;
+            }
         }
 
         protected const int LONGITUD_MAXIMA_ID = 9;
@@ -79,39 +87,29 @@ namespace SistemaBiblioteca1
         {
             RegistrarRegla(txt, nombreCampo, TipoCampo.Letras, obligatorio, null);
             txt.KeyPress += SoloLetras_KeyPress;
-            txt.Validating += Campo_Validating;
-            txt.TextChanged += Campo_Cambio;
         }
 
         protected void ConfigurarCampoTexto(TextBox txt, string nombreCampo, Func<string, string?>? reglaExtra = null)
         {
             RegistrarRegla(txt, nombreCampo, TipoCampo.Texto, true, reglaExtra);
-            txt.Validating += Campo_Validating;
-            txt.TextChanged += Campo_Cambio;
         }
 
         protected void ConfigurarCampoEntero(TextBox txt, string nombreCampo, Func<string, string?>? reglaExtra = null)
         {
             RegistrarRegla(txt, nombreCampo, TipoCampo.Entero, true, reglaExtra);
             txt.KeyPress += SoloNumeros_KeyPress;
-            txt.Validating += Campo_Validating;
-            txt.TextChanged += Campo_Cambio;
         }
 
         protected void ConfigurarCampoDecimal(TextBox txt, string nombreCampo, Func<string, string?>? reglaExtra = null)
         {
             RegistrarRegla(txt, nombreCampo, TipoCampo.Decimal, true, reglaExtra);
             txt.KeyPress += NumeroDecimal_KeyPress;
-            txt.Validating += Campo_Validating;
-            txt.TextChanged += Campo_Cambio;
         }
 
         protected void ConfigurarCampoLista(ComboBox cmb, string nombreCampo)
         {
             cmb.DropDownStyle = ComboBoxStyle.DropDownList;
             RegistrarRegla(cmb, nombreCampo, TipoCampo.Texto, true, null);
-            cmb.Validating += Campo_Validating;
-            cmb.SelectedIndexChanged += Campo_Cambio;
         }
 
         private void RegistrarRegla(Control control, string nombreCampo, TipoCampo tipo,
@@ -161,34 +159,6 @@ namespace SistemaBiblioteca1
 
             e.Handled = true;
             SystemSounds.Beep.Play();
-        }
-
-        private void Campo_Validating(object? sender, CancelEventArgs e)
-        {
-            Control? control = sender as Control;
-            if (control == null)
-                return;
-
-            string? mensaje = ObtenerMensajeError(control);
-
-            if (mensaje != null)
-            {
-                epValidaciones.SetError(control, mensaje);
-            }
-            else
-            {
-                epValidaciones.SetError(control, "");
-            }
-        }
-
-        private void Campo_Cambio(object? sender, EventArgs e)
-        {
-            Control? control = sender as Control;
-            if (control == null)
-                return;
-
-            if (epValidaciones.GetError(control) != "" && ObtenerMensajeError(control) == null)
-                epValidaciones.SetError(control, "");
         }
 
         private string? ObtenerMensajeError(Control control)
@@ -251,61 +221,202 @@ namespace SistemaBiblioteca1
             return null;
         }
 
-        protected bool ValidarFormulario()
+        private sealed class ItemRegistro
         {
-            bool hayErrores = false;
+            public int Id;
+            public string Texto = "";
 
-            if (!this.ValidateChildren())
-                hayErrores = true;
-
-            List<string> mensajes = new List<string>();
-            Control? primerConError = null;
-            RecolectarErrores(this, mensajes, ref primerConError);
-
-            if (mensajes.Count > 0)
-                hayErrores = true;
-
-            if (hayErrores)
+            public override string ToString()
             {
-                StringBuilder texto = new StringBuilder("Hay campos con errores. Corríjalos antes de continuar.");
+                return Texto;
+            }
+        }
 
-                if (mensajes.Count > 0)
+        private ComboBox? cmbMisRegistros;
+        private bool cargandoSelector;
+        private Action<int>? alElegirRegistro;
+
+        protected bool IdAutomatico
+        {
+            get { return cmbMisRegistros != null; }
+        }
+
+        protected void ActivarIdAutomatico(string etiqueta, Action<int> alElegir)
+        {
+            if (cmbMisRegistros != null || txtId.Parent == null)
+                return;
+
+            alElegirRegistro = alElegir;
+            lblId.Text = etiqueta;
+            lblId.Visible = true;
+            txtId.Visible = false;
+
+            cmbMisRegistros = new ComboBox();
+            cmbMisRegistros.Name = "cmbMisRegistros";
+            cmbMisRegistros.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbMisRegistros.Font = txtId.Font;
+            cmbMisRegistros.Location = txtId.Location;
+            cmbMisRegistros.Width = txtId.Width;
+            cmbMisRegistros.DropDownWidth = 380;
+            cmbMisRegistros.TabIndex = txtId.TabIndex;
+            cmbMisRegistros.CausesValidation = false;
+            cmbMisRegistros.SelectedIndexChanged += cmbMisRegistros_SelectedIndexChanged;
+
+            txtId.Parent.Controls.Add(cmbMisRegistros);
+            cmbMisRegistros.BringToFront();
+        }
+
+        private void cmbMisRegistros_SelectedIndexChanged(object? sender, EventArgs e)
+        {
+            if (cargandoSelector)
+                return;
+
+            ItemRegistro? item = cmbMisRegistros?.SelectedItem as ItemRegistro;
+            alElegirRegistro?.Invoke(item == null ? 0 : item.Id);
+        }
+
+        protected void CargarMisRegistros(IEnumerable<KeyValuePair<int, string>> registros, int? seleccionado)
+        {
+            if (cmbMisRegistros == null)
+                return;
+
+            cargandoSelector = true;
+            try
+            {
+                cmbMisRegistros.Items.Clear();
+
+                ItemRegistro nuevo = new ItemRegistro();
+                nuevo.Id = 0;
+                nuevo.Texto = "(Nuevo registro)";
+                cmbMisRegistros.Items.Add(nuevo);
+
+                ItemRegistro elegido = nuevo;
+                foreach (KeyValuePair<int, string> par in registros)
                 {
-                    texto.AppendLine();
-                    foreach (string mensaje in mensajes)
+                    ItemRegistro item = new ItemRegistro();
+                    item.Id = par.Key;
+                    item.Texto = par.Value;
+                    cmbMisRegistros.Items.Add(item);
+
+                    if (seleccionado.HasValue && seleccionado.Value == par.Key)
+                        elegido = item;
+                }
+
+                cmbMisRegistros.SelectedItem = elegido;
+            }
+            finally
+            {
+                cargandoSelector = false;
+            }
+        }
+
+        protected void MarcarRegistro(int id)
+        {
+            if (cmbMisRegistros == null)
+                return;
+
+            cargandoSelector = true;
+            try
+            {
+                foreach (object o in cmbMisRegistros.Items)
+                {
+                    ItemRegistro? item = o as ItemRegistro;
+                    if (item != null && item.Id == id)
                     {
-                        texto.AppendLine();
-                        texto.Append("• " + mensaje);
+                        cmbMisRegistros.SelectedItem = item;
+                        return;
                     }
                 }
 
-                MessageBox.Show(texto.ToString(), "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                primerConError?.Focus();
-                return false;
+                if (cmbMisRegistros.Items.Count > 0)
+                    cmbMisRegistros.SelectedIndex = 0;
             }
-
-            return true;
+            finally
+            {
+                cargandoSelector = false;
+            }
         }
 
-        private void RecolectarErrores(Control contenedor, List<string> mensajes, ref Control? primerConError)
+        protected int NuevoIdAleatorio(Func<int, bool> yaExiste)
         {
-            foreach (Control hijo in contenedor.Controls)
-            {
-                string error = epValidaciones.GetError(hijo);
-                if (error != "")
-                {
-                    mensajes.Add(error);
-                    if (primerConError == null)
-                        primerConError = hijo;
-                }
+            int id = GeneradorId.Nuevo(yaExiste);
+            txtId.Text = id.ToString();
+            return id;
+        }
 
-                RecolectarErrores(hijo, mensajes, ref primerConError);
+        // Genera un ID aleatorio solo si todavía no hay uno (registro nuevo).
+        protected void AsegurarIdNuevo(Func<int, bool> yaExiste)
+        {
+            if (txtId.Text.Trim().Length == 0)
+                NuevoIdAleatorio(yaExiste);
+        }
+
+        // Para Actualizar y Eliminar: exige que ya haya un registro abierto.
+        protected bool ExigirRegistroAbierto()
+        {
+            if (txtId.Text.Trim().Length > 0 && int.TryParse(txtId.Text.Trim(), out _))
+                return true;
+
+            MessageBox.Show(IdAutomatico
+                    ? "Elige primero un registro de la lista de arriba."
+                    : "Primero busca el registro con «ID a buscar» o ábrelo desde Procesos › Operaciones.",
+                "Registro", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            cmbMisRegistros?.Focus();
+            return false;
+        }
+
+        protected bool ExigirRegistroElegido(string mensaje)
+        {
+            if (!IdAutomatico)
+                return true;
+
+            if (txtId.Text.Trim().Length > 0 && int.TryParse(txtId.Text.Trim(), out _))
+                return true;
+
+            MessageBox.Show(mensaje, "Actualizar", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            cmbMisRegistros?.Focus();
+            return false;
+        }
+
+        protected bool ValidarFormulario()
+        {
+            List<string> mensajes = new List<string>();
+            Control? primerConError = null;
+
+            foreach (KeyValuePair<Control, ReglaCampo> par in reglas)
+            {
+                Control control = par.Key;
+
+                if (!control.CausesValidation || !control.CanSelect)
+                    continue;
+
+                string? mensaje = ObtenerMensajeError(control);
+                if (mensaje == null)
+                    continue;
+
+                mensajes.Add(mensaje);
+                if (primerConError == null)
+                    primerConError = control;
             }
+
+            if (mensajes.Count == 0)
+                return true;
+
+            StringBuilder texto = new StringBuilder("Hay campos con errores. Corríjalos antes de continuar.");
+            texto.AppendLine();
+            foreach (string mensaje in mensajes)
+            {
+                texto.AppendLine();
+                texto.Append("• " + mensaje);
+            }
+
+            MessageBox.Show(texto.ToString(), "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            primerConError?.Focus();
+            return false;
         }
 
         protected bool MostrarErrorCampo(Control control, string mensaje)
         {
-            epValidaciones.SetError(control, mensaje);
             MessageBox.Show(mensaje, "Validación", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             control.Focus();
             return false;
@@ -317,13 +428,11 @@ namespace SistemaBiblioteca1
 
             if (mensaje != null)
             {
-                epValidaciones.SetError(txtId, mensaje);
                 MessageBox.Show(mensaje, "ID no válido", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 txtId.Focus();
                 return false;
             }
 
-            epValidaciones.SetError(txtId, "");
             return true;
         }
 
@@ -332,11 +441,6 @@ namespace SistemaBiblioteca1
             alerta.SetError(txtId, mensaje);
             MessageBox.Show(mensaje, "No se pudo buscar", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             txtId.Focus();
-        }
-
-        protected void LimpiarErrores()
-        {
-            epValidaciones.Clear();
         }
 
         private void pnlFormularioBase_Paint(object sender, PaintEventArgs e)

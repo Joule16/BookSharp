@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 namespace SistemaBiblioteca1
 {
@@ -151,7 +151,7 @@ namespace SistemaBiblioteca1
             lblAutoria.Name = "lblAutoria";
             lblAutoria.Size = new Size(315, 69);
             lblAutoria.TabIndex = 9;
-            lblAutoria.Text = "Equipo #2\r\nNUÑEZ Martinez Marco Antonio\r\nSUÑIGA Maciel Joule Alexander\r\nVILLA Olivarez Ariel";
+            lblAutoria.Text = "Equipo #2\r\nNUÑEZ Martinez Marco Antonio\r\nSUÑIGA Maciel Joule Alexander\r\nVILLA Olivares Ariel";
             // 
             // FrmLogin
             // 

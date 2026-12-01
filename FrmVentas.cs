@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 using SistemaBiblioteca1.Datos;
 using SistemaBiblioteca1.Models;
@@ -50,6 +50,17 @@ namespace SistemaBiblioteca1
             {
                 btnConfirmar.Enabled = false;
                 btnConfirmar.Text = "Inicia sesión para comprar";
+            }
+
+            if (!Sesion.EsAdministrador && !Sesion.EsModerador)
+            {
+                lblBuscarId.Visible = false;
+                txtIdBuscar.Visible = false;
+                btnBuscarId.Visible = false;
+
+                lblBuscarNombre.Location = new Point(12, 36);
+                txtNombreBuscar.Location = new Point(160, 33);
+                txtNombreBuscar.Width = 450;
             }
         }
 

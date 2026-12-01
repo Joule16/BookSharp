@@ -143,7 +143,7 @@ CREATE TABLE IF NOT EXISTS Usuario
     CONSTRAINT CK_Usuario_Telefono CHECK (Telefono REGEXP '^[0-9]{10}$'),
     CONSTRAINT CK_Usuario_IdUniv   CHECK (CHAR_LENGTH(TRIM(IdUniversitario)) > 0),
     CONSTRAINT CK_Usuario_Contador CHECK (ContadorSanciones >= 0),
-    CONSTRAINT CK_Usuario_Rol      CHECK (Rol IN (0, 1))
+    CONSTRAINT CK_Usuario_Rol      CHECK (Rol IN (0, 1, 2))
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4;
 
 CREATE TABLE IF NOT EXISTS Prestamo

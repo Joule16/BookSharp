@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 using System;
 using System.Collections.Generic;
@@ -22,6 +22,7 @@ namespace SistemaBiblioteca1
         private readonly DataGridView dgvCatalogo = new DataGridView();
         private readonly BotonPersona3 btnPedirPrestamo = new BotonPersona3();
         private readonly Label lblMensaje = new Label();
+        private readonly Label lblCupo = new Label();
 
         public FrmCatalogoInvitado()
         {
@@ -44,20 +45,24 @@ namespace SistemaBiblioteca1
             txtBuscar.TextChanged += (s, e) => CargarCatalogo();
             dgvCatalogo.SelectionChanged += (s, e) => MostrarDisponibilidadSeleccion();
 
+            lblCupo.AutoSize = true;
+            lblCupo.Location = new Point(620, 58);
+            lblCupo.ForeColor = Color.FromArgb(0, 212, 255);
+
             ConfigurarTabla();
 
             btnPedirPrestamo.Location = new Point(24, 408);
             btnPedirPrestamo.Size = new Size(220, 40);
             btnPedirPrestamo.Text = "Pedir prestado";
             btnPedirPrestamo.Click += btnPedirPrestamo_Click;
-            btnPedirPrestamo.Visible = !Sesion.EsInvitado;
+            btnPedirPrestamo.Visible = Sesion.EsUsuario;
 
             lblMensaje.Location = new Point(260, 416);
             lblMensaje.Size = new Size(580, 28);
 
             Controls.AddRange(new Control[]
             {
-                lblTitulo, lblBuscar, txtBuscar, dgvCatalogo, btnPedirPrestamo, lblMensaje
+                lblTitulo, lblBuscar, txtBuscar, lblCupo, dgvCatalogo, btnPedirPrestamo, lblMensaje
             });
 
             foreach (Control c in Controls)
@@ -143,6 +148,23 @@ namespace SistemaBiblioteca1
             }
 
             AyudaTablas.Ajustar(dgvCatalogo);
+            ActualizarCupo();
+        }
+
+        private void ActualizarCupo()
+        {
+            Usuario? yo = Sesion.UsuarioActual;
+            if (yo == null || Sesion.EsInvitado)
+            {
+                lblCupo.Text = string.Empty;
+                return;
+            }
+
+            int vigentes = Prestamo.ContarVigentesDe(yo.Id);
+            lblCupo.Text = "Préstamos vigentes: " + vigentes + " de " + Prestamo.MaximoVigentesPorUsuario;
+            lblCupo.ForeColor = vigentes >= Prestamo.MaximoVigentesPorUsuario
+                ? Color.FromArgb(255, 107, 107)
+                : Color.FromArgb(0, 212, 255);
         }
 
         private void MostrarDisponibilidadSeleccion()
@@ -208,6 +230,13 @@ namespace SistemaBiblioteca1
                         "Tu sesión de demostración no tiene una cuenta registrada.\n" +
                         "Entra con una cuenta creada en «Regístrate» para pedir libros.");
 
+                int vigentes = Prestamo.ContarVigentesDe(yo.Id);
+                if (vigentes >= Prestamo.MaximoVigentesPorUsuario)
+                    throw new InvalidOperationException(
+                        "Ya tienes " + vigentes + " préstamos vigentes, que es el máximo permitido (" +
+                        Prestamo.MaximoVigentesPorUsuario + ").\n" +
+                        "Devuelve o cancela alguno desde «Mis préstamos» para pedir otro libro.");
+
                 if (dgvCatalogo.CurrentRow == null)
                     throw new InvalidOperationException("Selecciona un libro de la tabla.");
 
@@ -232,7 +261,7 @@ namespace SistemaBiblioteca1
                 if (confirmar != DialogResult.Yes)
                     return;
 
-                int siguienteId = Prestamo.ObtenerTodos().Select(p => p.Id).DefaultIfEmpty(0).Max() + 1;
+                int siguienteId = GeneradorId.Nuevo(candidato => Prestamo.ObtenerTodos().Any(p => p.Id == candidato));
                 DateTime hoy = DateTime.Now;
 
                 Prestamo prestamo = new Prestamo(siguienteId, yo.Id, libre.Id, hoy,

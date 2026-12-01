@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 using System;
 using System.Drawing;
@@ -141,6 +141,11 @@ namespace SistemaBiblioteca1
             txtCorreo.Text = yo.Email;
             txtTelefono.Text = yo.Telefono;
             GestorImagenes.CargarGuardada(pbxFoto, yo.RutaImagen);
+
+            if (FotoPerfil.TienePendiente(yo))
+                MostrarMensaje(yo.RutaImagen.Length > 0 && !GestorImagenes.EsPendiente(yo.RutaImagen)
+                    ? "Tu foto nueva está pendiente de aprobación. Mientras tanto se conserva la actual."
+                    : "Tu foto está pendiente de aprobación por un administrador.", false);
         }
 
         private void btnElegirFoto_Click(object? sender, EventArgs e)
@@ -193,22 +198,26 @@ namespace SistemaBiblioteca1
 
                 if (fotoNuevaOrigen != null)
                 {
-                    string? ruta = GestorImagenes.GuardarImagen(fotoNuevaOrigen, "usuario_" + yo.Id, rutaAnt);
+                    string? ruta = FotoPerfil.Solicitar(yo.Id, fotoNuevaOrigen);
                     if (ruta == null)
                         throw new InvalidOperationException("No se pudo guardar la fotografía.");
-                    yo.RutaImagen = ruta;
+
+                    // La foto actual no se toca; solo se limpia la ruta si era una pendiente de la versión anterior.
+                    if (GestorImagenes.EsPendiente(yo.RutaImagen))
+                        yo.RutaImagen = string.Empty;
                 }
                 else if (quitarFoto)
                 {
-                    GestorImagenes.EliminarImagen(rutaAnt);
-                    yo.RutaImagen = string.Empty;
+                    FotoPerfil.QuitarTodas(yo);
                 }
 
                 yo.ActualizarRegistro(yo);
 
                 fotoNuevaOrigen = null;
                 quitarFoto = false;
-                MostrarMensaje("Perfil actualizado.", false);
+                MostrarMensaje(FotoPerfil.TienePendiente(yo)
+                    ? "Perfil actualizado. Tu foto nueva quedó pendiente: un administrador debe aprobarla antes de que se muestre."
+                    : "Perfil actualizado.", false);
             }
             catch (Exception ex) when (ex is ArgumentException || ex is InvalidOperationException)
             {

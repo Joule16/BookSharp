@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 namespace SistemaBiblioteca1
 {
@@ -1610,7 +1610,7 @@ namespace SistemaBiblioteca1
             label3.Name = "label3";
             label3.Size = new Size(300, 69);
             label3.TabIndex = 1;
-            label3.Text = "Suñiga Maciel Joule Alexander, Villa Olivarez Ariel, Nuñez Martinez Marco Antonio";
+            label3.Text = "Suñiga Maciel Joule Alexander, Villa Olivares Ariel, Nuñez Martinez Marco Antonio";
             // 
             // label2
             // 

@@ -1,7 +1,7 @@
 ﻿//   Equipo 2
 //   NUÑEZ Martinez Marco Antonio
 //   SUÑIGA Maciel Joule Alexander
-//   VILLA Olivarez Ariel
+//   VILLA Olivares Ariel
 // =============================
 namespace SistemaBiblioteca1
 {
@@ -32,7 +32,6 @@ namespace SistemaBiblioteca1
             pbxPortada = new PictureBox();
             btnCargarPortada = new Button();
             pnlFormularioBase.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)epValidaciones).BeginInit();
             ((System.ComponentModel.ISupportInitialize)pbxPortada).BeginInit();
             SuspendLayout();
             // 
@@ -324,7 +323,6 @@ namespace SistemaBiblioteca1
             Text = "FrmLibro";
             pnlFormularioBase.ResumeLayout(false);
             pnlFormularioBase.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)epValidaciones).EndInit();
             ((System.ComponentModel.ISupportInitialize)pbxPortada).EndInit();
             ResumeLayout(false);
         }
